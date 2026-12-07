@@ -14,17 +14,29 @@ extension JSPromiseExtension<T extends JSAny?> on JSPromise<T> {
     JSFunction<JSAny? Function(JSAny?)> onRejected,
   );
 
+  @JS('catch')
+  external JSPromise<T> catchErrorAsync(
+    JSFunction<JSPromise<T> Function(JSAny?)> onRejected,
+  );
+
   /// See [`Promise.finally`].
   ///
   /// [`Promise.finally`]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/finally
   @JS('finally')
-  external JSPromise<T> finallyCall(JSFunction<void Function()> onFinally);
+  external JSPromise<T> finallyCall(JSFunction<JSAny? Function()> onFinally);
 
   /// See [`Promise.then`].
   ///
   /// [`Promise.then`]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/then
-  external JSPromise<S> then<S extends JSAny?>(
+
+  external JSPromise<JSAny?> then(
     JSFunction<JSAny? Function(T)> onFulfilled, [
     JSFunction<JSAny? Function(JSAny?)> onRejected,
+  ]);
+
+  @JS('then')
+  external JSPromise<S> thenAsync<S extends JSAny?>(
+    JSFunction<JSPromise<S> Function(T)> onFulfilled, [
+    JSFunction<JSPromise<S> Function(JSAny?)> onRejected,
   ]);
 }

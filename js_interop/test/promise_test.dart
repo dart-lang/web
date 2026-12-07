@@ -33,6 +33,36 @@ void main() {
     );
   });
 
+  group('catchErrorAsync', () {
+    test(
+      'resolved',
+      () => expect(
+        Future.value('oh yeah'.toJS).toJS
+            .catchErrorAsync(
+              expectAsync1(
+                (JSAny? _) => Future.value('aw beans'.toJS).toJS,
+                count: 0,
+              ).toJS,
+            )
+            .toDart,
+        completion(equals('oh yeah'.toJS)),
+      ),
+    );
+
+    test(
+      'rejected',
+      () => expect(
+        Future<JSAny?>.error('oh no').toJS
+            .catchErrorAsync(
+              expectAsync1((JSAny? _) => Future.value('aw beans'.toJS).toJS)
+                  .toJS,
+            )
+            .toDart,
+        completion(equals('aw beans'.toJS)),
+      ),
+    );
+  });
+
   group('finallyCall', () {
     test(
       'resolved',
@@ -91,6 +121,58 @@ void main() {
               .then(
                 expectAsync1((JSAny? _) => 1.toJS, count: 0).toJS,
                 expectAsync1((JSAny? _) => 2.toJS).toJS,
+              )
+              .toDart,
+          completion(equals(2.toJS)),
+        ),
+      );
+    });
+  });
+
+  group('thenAsync', () {
+    test(
+      'resolved',
+      () => expect(
+        Future.value('oh yeah'.toJS).toJS
+            .thenAsync(
+              expectAsync1(
+                Zone.current.bindUnaryCallback((JSString value) {
+                  expect(value, equals('oh yeah'.toJS));
+                  return Future.value(1.toJS).toJS;
+                }),
+              ).toJS,
+            )
+            .toDart,
+        completion(equals(1.toJS)),
+      ),
+    );
+
+    group('rejected', () {
+      test(
+        'without onRejected',
+        () => expect(
+          Future<JSAny?>.error('oh no').toJS
+              .thenAsync(
+                expectAsync1(
+                  (JSAny? _) => Future.value(1.toJS).toJS,
+                  count: 0,
+                ).toJS,
+              )
+              .toDart,
+          throwsA(anything),
+        ),
+      );
+
+      test(
+        'with onRejected',
+        () => expect(
+          Future<JSAny?>.error('oh no').toJS
+              .thenAsync(
+                expectAsync1(
+                  (JSAny? _) => Future.value(1.toJS).toJS,
+                  count: 0,
+                ).toJS,
+                expectAsync1((JSAny? _) => Future.value(2.toJS).toJS).toJS,
               )
               .toDart,
           completion(equals(2.toJS)),

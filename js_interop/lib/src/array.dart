@@ -140,25 +140,6 @@ extension JSArrayExtension<T extends JSAny?> on JSArray<T> {
     JSArray<S> Function(T element, int index) callback,
   ) => _flatMap(callback.toJS) as JSArray<S>;
 
-  /// See [`Array.flatMap()`].
-  ///
-  /// This overload allows the callback to return either arrays or individual
-  /// values at the expense of type safety.
-  ///
-  /// [`Array.flatMap()`]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/flatMap
-  JSArray flatMapHeterogeneous(JSAny? Function(T element) callback) =>
-      _flatMap(callback.toJS);
-
-  /// See [`Array.flatMap()`].
-  ///
-  /// This overload allows the callback to return either arrays or individual
-  /// values at the expense of type safety.
-  ///
-  /// [`Array.flatMap()`]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/flatMap
-  JSArray flatMapHeterogeneousWithIndex(
-    JSAny? Function(T element, int index) callback,
-  ) => _flatMap(callback.toJS);
-
   @JS('flatMap')
   external JSArray _flatMap(JSFunction callback);
 
@@ -213,16 +194,6 @@ extension JSArrayExtension<T extends JSAny?> on JSArray<T> {
 
   @JS('map')
   external JSArray _map(JSFunction callback);
-
-  /// See [`Array.pop()`].
-  ///
-  /// [`Array.pop()`]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/pop
-  external T? pop();
-
-  /// See [`Array.push()`].
-  ///
-  /// [`Array.push()`]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/push
-  external int push([T? arg1, T? arg2, T? arg3, T? arg4]);
 
   /// See [`Array.reduce()`].
   ///
@@ -369,7 +340,7 @@ extension JSArrayExtension<T extends JSAny?> on JSArray<T> {
   /// See [`Array.unshift()`].
   ///
   /// [`Array.unshift()`]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/unshift
-  external int unshift([T? arg1, T? arg2, T? arg3, T? arg4]);
+  external int unshift(T arg1);
 
   /// See [`Array.values()`].
   ///

@@ -14,6 +14,15 @@
     (`Set.toJS`).
   - `JSPair` extension type for heterogeneous two-element JavaScript arrays and
     `RecordPairToJSPair` (`(E1, E2).toJS`).
+  - `JSArray.pairs`, `.at`, `.concat`, `.copyWithin`, `.every(WithIndex)`,
+    `.fill`, `.filter(WithIndex)`, `.find(WithIndex)`, `.findIndex(WithIndex)`,
+    `.findLast(WithIndex)`, `.findLasIndex(WithIndex)`, `.flat`,
+    `.flatMap(WithIndex)`, `.forEach(WithIndex)`, `.includes`, `.indexOf`,
+    `.join`, `.keys`, `.map(WithIndex)`, `.reduce(WithIndex)`
+    `.reduceWithInitial(AndIndex)`, `.reduceRight(WithIndex)`
+    `.reduceRightWithInitial(AndIndex)`, `.reverse`, `.shift`, `.slice`,
+    `.some(WithIndex)`, `.sort`, `.splice`, `.reversed`, `.toSorted`,
+    `.toSpliced`, `.values`, and `.withValue` extension methods.
 - Added `package:js_interop/unsafe.dart` with `JSObjectUnsafeExtension` on
   `JSObject` exposing JavaScript `Object` and `Reflect` reflection helpers.
 - Require `sdk: ^3.13.0`.

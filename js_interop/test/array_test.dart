@@ -1,6 +1,6 @@
 // Copyright (c) 2026, the Dart project authors.  Please see the AUTHORS file
 // for details. All rights reserved. Use of this source code is governed by a
-// BSD-style license that can be found in the LICENSE file.p
+// BSD-style license that can be found in the LICENSE file.
 
 import 'dart:js_interop';
 
@@ -178,29 +178,6 @@ void main() {
     ),
   );
 
-  test(
-    'flatMapHeterogeneous',
-    () => expect(
-      _toDart(
-        array.flatMapHeterogeneous((i) => i.toDartInt.isOdd ? i : [i, i].toJS)
-            as JSArray<JSNumber>,
-      ),
-      equals([1, 2, 2, 3, 4, 4, 5]),
-    ),
-  );
-
-  test(
-    'flatMapHeterogeneousWithIndex',
-    () => expect(
-      _toDart(
-        array.flatMapHeterogeneousWithIndex(
-          (i, index) => i.toDartInt.isOdd ? i : [index.toJS, i].toJS,
-        ) as JSArray<JSNumber>,
-      ),
-      equals([1, 1, 2, 3, 3, 4, 5]),
-    ),
-  );
-
   test('forEach', () {
     var next = 1;
     array.forEach(
@@ -250,16 +227,6 @@ void main() {
       equals([1, 3, 5, 7, 9]),
     ),
   );
-
-  test('pop', () {
-    expect(array.pop(), equals(5.toJS));
-    expect(_toDart(array), equals([1, 2, 3, 4]));
-  });
-
-  test('push', () {
-    expect(array.push((-1).toJS), equals(6));
-    expect(_toDart(array), equals([1, 2, 3, 4, 5, -1]));
-  });
 
   test(
     'reduce',

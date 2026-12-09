@@ -14,6 +14,8 @@
     (`Set.toJS`).
   - `JSPair` extension type for heterogeneous two-element JavaScript arrays and
     `RecordPairToJSPair` (`(E1, E2).toJS`).
+  - `JSPromise.catchError`, `.catchErrorAsync`, `.finallyCall`, `.then`, and
+    `.thenAsync` for chaining native JS promises.
 - Added `package:js_interop/unsafe.dart` with `JSObjectUnsafeExtension` on
   `JSObject` exposing JavaScript `Object` and `Reflect` reflection helpers.
 - Require `sdk: ^3.13.0`.

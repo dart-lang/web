@@ -14,6 +14,8 @@
     (`Set.toJS`).
   - `JSPair` extension type for heterogeneous two-element JavaScript arrays and
     `RecordPairToJSPair` (`(E1, E2).toJS`).
+  - `JSPromise.catchError`, `.catchErrorAsync`, `.finallyCall`, `.then`, and
+    `.thenAsync` for chaining native JS promises.
   - `JSArray.pairs`, `.at`, `.concat`, `.copyWithin`, `.every(WithIndex)`,
     `.fill`, `.filter(WithIndex)`, `.find(WithIndex)`, `.findIndex(WithIndex)`,
     `.findLast(WithIndex)`, `.findLasIndex(WithIndex)`, `.flat`,

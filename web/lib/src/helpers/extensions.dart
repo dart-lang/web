@@ -635,10 +635,10 @@ extension WindowExtension on Window {
   StringConsole get console => StringConsole(dom.console);
 
   @Equivalence(type: 'Window', member: 'localStorage')
-  StorageMap get localStorageAsMap => StorageMap(localStorage);
+  Map<String, String> get localStorageAsMap => StorageMap(localStorage);
 
   @Equivalence(type: 'Window', member: 'sessionStorage')
-  StorageMap get sessionStorageAsMap => StorageMap(sessionStorage);
+  Map<String, String> get sessionStorageAsMap => StorageMap(sessionStorage);
 }
 
 extension XMLHttpRequestExtension on XMLHttpRequest {

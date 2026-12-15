@@ -171,6 +171,12 @@ package:js_interop/js_interop.dart:
     withValue (method: JSArray<T> Function(int, T), js: "with")
   JSArrayOfArrayExtension (extension on JSArray<JSArray<T>>):
     flatOnce (method: JSArray<T> Function())
+  JSPromiseExtension (extension on JSPromise<T>):
+    catchError (method: JSPromise<T> Function(JSFunction<JSAny? Function(JSAny?)>), js: "catch")
+    catchErrorAsync (method: JSPromise<T> Function(JSFunction<JSPromise<T> Function(JSAny?)>), js: "catch")
+    finallyCall (method: JSPromise<T> Function(JSFunction<JSAny? Function()>), js: "finally")
+    then (method: JSPromise<JSAny?> Function(JSFunction<JSAny? Function(T)>, [JSFunction<JSAny? Function(JSAny?)>]))
+    thenAsync (method: JSPromise<S> Function<S extends JSAny?>(JSFunction<JSPromise<S> Function(T)>, [JSFunction<JSPromise<S> Function(JSAny?)>]), js: "then")
   MapToJSMap (extension on Map<K, V>):
     toJS (getter: JSMap<K, V>)
   MapToJSRecord (extension on Map<String, V>):
@@ -208,10 +214,12 @@ dart:core:
 dart:js_interop:
   JSAny (referenced)
   JSArray (referenced)
+  JSFunction (referenced)
   JSIterable (referenced)
   JSIterableProtocol (referenced)
   JSIteratorProtocol (referenced)
   JSNumber (referenced)
   JSObject (referenced)
+  JSPromise (referenced)
   JSString (referenced)
   JSSymbol (referenced)

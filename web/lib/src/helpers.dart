@@ -22,9 +22,12 @@
 library;
 
 export 'helpers/cross_origin.dart' show CrossOriginLocation, CrossOriginWindow;
+export 'helpers/css_class_set.dart' show CssClassSet;
+export 'helpers/css_rect.dart' show CssRect;
 export 'helpers/enums.dart';
 export 'helpers/events/events.dart';
 export 'helpers/events/providers.dart';
 export 'helpers/events/streams.dart' show ElementStream, EventStreamProvider;
 export 'helpers/extensions.dart';
 export 'helpers/lists.dart' show JSImmutableListWrapper;
+export 'helpers/string_console.dart' show StringConsole;

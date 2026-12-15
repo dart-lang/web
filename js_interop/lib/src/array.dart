@@ -160,12 +160,12 @@ extension JSArrayExtension<T extends JSAny?> on JSArray<T> {
   /// See [`Array.includes()`].
   ///
   /// [`Array.includes()`]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/includes
-  external bool includes(JSAny? searchElement, [int? fromIndex]);
+  external bool includes(T searchElement, [int? fromIndex]);
 
   /// See [`Array.indexOf()`].
   ///
   /// [`Array.indexOf()`]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/indexOf
-  external int indexOf(JSAny? searchElement, [int? fromIndex]);
+  external int indexOf(T searchElement, [int? fromIndex]);
 
   /// See [`Array.join()`].
   ///

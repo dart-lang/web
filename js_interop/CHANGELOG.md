@@ -16,6 +16,15 @@
     `RecordPairToJSPair` (`(E1, E2).toJS`).
   - `JSPromise.catchError`, `.catchErrorAsync`, `.finallyCall`, `.then`, and
     `.thenAsync` for chaining native JS promises.
+  - `JSArray.pairs`, `.at`, `.concat`, `.copyWithin`, `.every(WithIndex)`,
+    `.fill`, `.filter(WithIndex)`, `.find(WithIndex)`, `.findIndex(WithIndex)`,
+    `.findLast(WithIndex)`, `.findLasIndex(WithIndex)`, `.flat`,
+    `.flatMap(WithIndex)`, `.forEach(WithIndex)`, `.includes`, `.indexOf`,
+    `.join`, `.keys`, `.map(WithIndex)`, `.reduce(WithIndex)`
+    `.reduceWithInitial(AndIndex)`, `.reduceRight(WithIndex)`
+    `.reduceRightWithInitial(AndIndex)`, `.reverse`, `.shift`, `.slice`,
+    `.some(WithIndex)`, `.sort`, `.splice`, `.reversed`, `.toSorted`,
+    `.toSpliced`, `.values`, and `.withValue` extension methods.
 - Added `package:js_interop/unsafe.dart` with `JSObjectUnsafeExtension` on
   `JSObject` exposing JavaScript `Object` and `Reflect` reflection helpers.
 - Require `sdk: ^3.13.0`.

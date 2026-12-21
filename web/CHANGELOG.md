@@ -20,6 +20,20 @@
   easier to migrate. `@Equivalence` annotations are now added to extension
   methods to document 1-1 replacements of `dart:html` APIs.
 - Combined stream provider extensions to one per type.
+- Added more equivalents of `dart:html` members:
+  - `EventTarget.removeEventListenerWithFunction` (and updated
+    `addEventListenerWithFunction` to accept nullable listeners and cache the
+    converted JS function per Dart function, so adding the same function twice
+    registers a single listener, as in `dart:html`).
+  - `MouseEvent.offset`, `MouseEvent.movement`, and `Touch.screen`.
+  - `Geolocation.getCurrentPositionFuture` and
+    `Geolocation.watchPositionStream`.
+  - `Location.ancestorOriginsAsList` and `DOMStringList.asList`.
+  - Setters `Element.datasetAsMap` and `HTMLInputElement.filesAsList`.
+- Renamed `ElementExtension.attributes=` to `attributesAsMap=` and
+  `ElementExtension.dataset` to `datasetAsMap` so they aren't shadowed by
+  `Element.attributes` and `HTMLElement.dataset`.
+- Exported `Dimension`, which `CssRect` takes for its `height` and `width`.
 
 ## 1.1.2
 

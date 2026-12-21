@@ -3479,6 +3479,19 @@ package:web/web.dart:
     new (constructor: DigitalCredentialRequestOptions Function({JSArray<DigitalCredentialRequest> requests}))
     requests (getter: JSArray<DigitalCredentialRequest>)
     requests= (setter: JSArray<DigitalCredentialRequest>)
+  Dimension (class extends Object):
+    cm (constructor: Dimension Function(num))
+    css (constructor: Dimension Function(String))
+    em (constructor: Dimension Function(num))
+    ex (constructor: Dimension Function(num))
+    inch (constructor: Dimension Function(num))
+    mm (constructor: Dimension Function(num))
+    pc (constructor: Dimension Function(num))
+    percent (constructor: Dimension Function(num))
+    pt (constructor: Dimension Function(num))
+    px (constructor: Dimension Function(num))
+    value (getter: num)
+    toString (method: String Function())
   DisplayMediaStreamOptions (extension type implements JSObject):
     new (constructor: DisplayMediaStreamOptions Function({JSAny audio, JSObject controller, String monitorTypeSurfaces, String selfBrowserSurface, String surfaceSwitching, String systemAudio, JSAny video}))
     audio (getter: JSAny)
@@ -15017,6 +15030,8 @@ package:web/web.dart:
     asRectangle (method: Rectangle<double> Function())
   DOMRectListExtension (extension on DOMRectList):
     asList (method: List<Rectangle<num>> Function())
+  DOMStringListExtension (extension on DOMStringList):
+    asList (method: List<String> Function())
   DOMStringMapExtension (extension on DOMStringMap):
     containsKey (method: bool Function(String))
   DataTransferExtension (extension on DataTransfer):
@@ -15128,12 +15143,13 @@ package:web/web.dart:
     onWebGlContextRestored (getter: ElementStream<WebGLContextEvent>)
     onWheel (getter: ElementStream<WheelEvent>)
   ElementExtension (extension on Element):
-    attributes= (setter: Map<String, String>)
     attributesAsMap (getter: Map<String, String>)
+    attributesAsMap= (setter: Map<String, String>)
     borderEdge (getter: CssRect)
     childrenAsList (getter: List<Element>)
     classes (getter: CssClassSet)
-    dataset (getter: Map<String, String>)
+    datasetAsMap (getter: Map<String, String>)
+    datasetAsMap= (setter: Map<String, String>)
     dir (getter: String?)
     dir= (setter: String?)
     documentOffset (getter: Point<num>)
@@ -15173,7 +15189,8 @@ package:web/web.dart:
     onMessage (getter: Stream<MessageEvent>)
     onOpen (getter: Stream<Event>)
   EventTargetExtension (extension on EventTarget):
-    addEventListenerWithFunction (method: void Function<T extends Event>(String, void Function(T), [bool = false]))
+    addEventListenerWithFunction (method: void Function<T extends Event>(String, void Function(T)?, [bool = false]))
+    removeEventListenerWithFunction (method: void Function<T extends Event>(String, void Function(T)?, [bool = false]))
   FileListExtension (extension on FileList):
     first (getter: File)
     isEmpty (getter: bool)
@@ -15188,6 +15205,9 @@ package:web/web.dart:
     onProgress (getter: Stream<ProgressEvent>)
   FontFaceSetEvents (extension on FontFaceSet):
     onLoadingDone (getter: Stream<FontFaceSetLoadEvent>)
+  GeolocationExtension (extension on Geolocation):
+    getCurrentPositionFuture (method: Future<GeolocationPosition> Function({bool? enableHighAccuracy, Duration? maximumAge, Duration? timeout}))
+    watchPositionStream (method: Stream<GeolocationPosition> Function({bool? enableHighAccuracy, Duration? maximumAge, Duration? timeout}))
   HTMLCanvasElementExtension (extension on HTMLCanvasElement):
     context2D (getter: CanvasRenderingContext2D)
     getContext3d (method: JSObject? Function({bool alpha = true, bool antialias = true, bool depth = true, bool premultipliedAlpha = true, bool preserveDrawingBuffer = false, bool stencil = false}))
@@ -15205,11 +15225,16 @@ package:web/web.dart:
     srcdocTrusted= (setter: TrustedHTML, js: "srcdoc")
   HTMLInputElementExtension (extension on HTMLInputElement):
     filesAsList (getter: List<File>?)
+    filesAsList= (setter: List<File>?)
   KeyboardEventExtension (extension on KeyboardEvent):
     createKeyboardEvent (static method: KeyboardEvent Function(String, {bool altKey = false, bool canBubble = true, bool cancelable = true, bool ctrlKey = false, int? keyLocation, int? location, bool metaKey = false, bool shiftKey = false, Window? view}))
+  LocationExtension (extension on Location):
+    ancestorOriginsAsList (getter: List<String>?)
   MouseEventExtension (extension on MouseEvent):
     client (getter: Point<num>)
     dataTransfer (getter: DataTransfer)
+    movement (getter: Point<num>)
+    offset (getter: Point<num>)
     page (getter: Point<num>)
     screen (getter: Point<num>)
   NodeExtension (extension on Node):
@@ -15247,6 +15272,7 @@ package:web/web.dart:
   TouchExtension (extension on Touch):
     client (getter: Point<num>)
     page (getter: Point<num>)
+    screen (getter: Point<num>)
   TouchListExtension (extension on TouchList):
     first (getter: Touch)
     isEmpty (getter: bool)
@@ -15634,6 +15660,7 @@ dart:async:
 dart:collection:
   ListBase (referenced)
 dart:core:
+  Duration (referenced)
   Function (referenced)
   Iterable (referenced)
   List (referenced)

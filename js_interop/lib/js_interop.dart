@@ -9,6 +9,7 @@ export 'src/dart/pair.dart';
 export 'src/dart/set.dart';
 export 'src/date.dart';
 export 'src/map.dart';
+export 'src/object.dart';
 export 'src/pair.dart';
 export 'src/promise.dart';
 export 'src/record.dart';

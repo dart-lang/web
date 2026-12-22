@@ -171,6 +171,12 @@ package:js_interop/js_interop.dart:
     withValue (method: JSArray<T> Function(int, T), js: "with")
   JSArrayOfArrayExtension (extension on JSArray<JSArray<T>>):
     flatOnce (method: JSArray<T> Function())
+  JSObjectExtension (extension on JSObject):
+    isExtensible (getter: bool)
+    isFrozen (getter: bool)
+    isSealed (getter: bool)
+    preventExtensions (method: void Function())
+    seal (method: void Function())
   JSPromiseExtension (extension on JSPromise<T>):
     catchError (method: JSPromise<T> Function(JSFunction<JSAny? Function(JSAny?)>), js: "catch")
     catchErrorAsync (method: JSPromise<T> Function(JSFunction<JSPromise<T> Function(JSAny?)>), js: "catch")

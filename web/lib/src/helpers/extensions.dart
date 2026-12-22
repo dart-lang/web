@@ -155,6 +155,12 @@ extension DOMRectListExtension on DOMRectList {
           .toList();
 }
 
+extension DOMStringListExtension on DOMStringList {
+  /// Returns a copy of this string list as an unmodifiable [List].
+  List<String> asList() =>
+      List.unmodifiable(Iterable.generate(length, (i) => item(i)!));
+}
+
 extension DOMStringMapExtension on DOMStringMap {
   bool containsKey(String name) => (this as JSObject)[name] != null;
 }
@@ -165,16 +171,18 @@ extension ElementExtension on Element {
   void appendText(String text) => append(Text(text));
 
   @Equivalence(type: 'Element', member: 'attributes')
-  set attributes(Map<String, String> value) {
+  Map<String, String> get attributesAsMap => ElementAttributeMap(this);
+
+  /// Replaces all attributes of this element with those in [value].
+  @Equivalence(type: 'Element', member: 'attributes')
+  set attributesAsMap(Map<String, String> value) {
+    final copy = value.entries.toList();
     final attrs = attributesAsMap;
     attrs.clear();
-    value.forEach((key, val) {
-      attrs[key] = val;
-    });
+    for (final entry in copy) {
+      attrs[entry.key] = entry.value;
+    }
   }
-
-  @Equivalence(type: 'Element', member: 'attributes')
-  Map<String, String> get attributesAsMap => ElementAttributeMap(this);
 
   @Equivalence(type: 'Element', member: 'blur')
   external void blur();
@@ -193,7 +201,18 @@ extension ElementExtension on Element {
   external void click();
 
   @Equivalence(type: 'Element', member: 'dataset')
-  Map<String, String> get dataset => DataAttributeMap(attributesAsMap);
+  Map<String, String> get datasetAsMap => DataAttributeMap(attributesAsMap);
+
+  /// Replaces all `data-` attributes of this element with those in [value].
+  @Equivalence(type: 'Element', member: 'dataset')
+  set datasetAsMap(Map<String, String> value) {
+    final copy = value.entries.toList();
+    final data = datasetAsMap;
+    data.clear();
+    for (final entry in copy) {
+      data[entry.key] = entry.value;
+    }
+  }
 
   @Equivalence(type: 'Element', member: 'dir')
   external String? get dir;
@@ -334,13 +353,43 @@ extension EventExtension on Event {
 }
 
 extension EventTargetExtension on EventTarget {
+  /// Adds the Dart function [onData] as a listener for events of [type].
+  ///
+  /// To remove the listener, call [removeEventListenerWithFunction] with the
+  /// same function. Does nothing if [onData] is `null`.
   @Equivalence(type: 'EventTarget', member: 'addEventListener')
   void addEventListenerWithFunction<T extends Event>(
     String type,
-    void Function(T) onData, [
+    void Function(T)? onData, [
     bool useCapture = false,
   ]) {
-    addEventListener(type, onData.toJS, useCapture.toJS);
+    if (onData == null) return;
+    // The browser removes a listener by the JS function that was added, so
+    // each Dart function is converted once.
+    addEventListener(
+      type,
+      _jsListeners[onData] ??= onData.toJS,
+      useCapture.toJS,
+    );
+  }
+
+  /// Removes the Dart function [onData] as a listener for events of [type],
+  /// if [addEventListenerWithFunction] added it.
+  ///
+  /// As in `dart:html`, [onData] has to be the function object that was
+  /// added: two tear-offs of the same instance method are different objects.
+  /// Does nothing if [onData] is `null`.
+  @Equivalence(type: 'EventTarget', member: 'removeEventListener')
+  void removeEventListenerWithFunction<T extends Event>(
+    String type,
+    void Function(T)? onData, [
+    bool useCapture = false,
+  ]) {
+    if (onData == null) return;
+    final listener = _jsListeners[onData];
+    if (listener != null) {
+      removeEventListener(type, listener, useCapture.toJS);
+    }
   }
 }
 
@@ -355,6 +404,70 @@ extension FileListExtension on FileList {
 
   @Equivalence(type: 'FileList', member: 'isEmpty')
   bool get isEmpty => length == 0;
+}
+
+extension GeolocationExtension on Geolocation {
+  /// Returns a future that completes with the current position of the device,
+  /// or with the `GeolocationPositionError` that the browser reports.
+  @Equivalence(type: 'Geolocation', member: 'getCurrentPosition')
+  Future<GeolocationPosition> getCurrentPositionFuture({
+    bool? enableHighAccuracy,
+    Duration? timeout,
+    Duration? maximumAge,
+  }) {
+    final completer = Completer<GeolocationPosition>();
+    void onPosition(GeolocationPosition position) {
+      completer.complete(position);
+    }
+
+    void onError(GeolocationPositionError error) {
+      completer.completeError(error);
+    }
+
+    try {
+      getCurrentPosition(
+        onPosition.toJS,
+        onError.toJS,
+        _positionOptions(enableHighAccuracy, timeout, maximumAge),
+      );
+    } catch (e, stackTrace) {
+      completer.completeError(e, stackTrace);
+    }
+    return completer.future;
+  }
+
+  /// Returns a stream of the positions of the device.
+  ///
+  /// The browser watches the position while the stream has a listener.
+  @Equivalence(type: 'Geolocation', member: 'watchPosition')
+  Stream<GeolocationPosition> watchPositionStream({
+    bool? enableHighAccuracy,
+    Duration? timeout,
+    Duration? maximumAge,
+  }) {
+    final options = _positionOptions(enableHighAccuracy, timeout, maximumAge);
+    int? watchId;
+    final controller = StreamController<GeolocationPosition>(
+      sync: true,
+      onCancel: () {
+        final id = watchId;
+        if (id != null) clearWatch(id);
+      },
+    );
+    void onPosition(GeolocationPosition position) {
+      controller.add(position);
+    }
+
+    void onError(GeolocationPositionError error) {
+      controller.addError(error);
+    }
+
+    controller.onListen = () {
+      assert(watchId == null);
+      watchId = watchPosition(onPosition.toJS, onError.toJS, options);
+    };
+    return controller.stream;
+  }
 }
 
 extension HTMLCanvasElementExtension on HTMLCanvasElement {
@@ -435,7 +548,26 @@ extension HTMLCollectionExtension on HTMLCollection {
 
 extension HTMLInputElementExtension on HTMLInputElement {
   @Equivalence(type: 'InputElement', member: 'files')
+  @Equivalence(type: 'FileUploadInputElement', member: 'files')
   List<File>? get filesAsList => files?.asList();
+
+  /// Sets the files that this file input has selected to those in [value].
+  ///
+  /// As when setting `files`, `null` changes nothing.
+  @Equivalence(type: 'InputElement', member: 'files')
+  @Equivalence(type: 'FileUploadInputElement', member: 'files')
+  set filesAsList(List<File>? value) {
+    if (value == null) {
+      files = null;
+      return;
+    }
+    // Only a `DataTransfer` can create a `FileList`.
+    final transfer = DataTransfer();
+    for (final file in value) {
+      transfer.items.add(file);
+    }
+    files = transfer.files;
+  }
 }
 
 extension KeyboardEventExtension on KeyboardEvent {
@@ -473,6 +605,14 @@ extension KeyboardEventExtension on KeyboardEvent {
   }
 }
 
+extension LocationExtension on Location {
+  /// Returns a copy of [ancestorOrigins] as an unmodifiable [List], or `null`
+  /// if the browser does not support it.
+  @Equivalence(type: 'Location', member: 'ancestorOrigins')
+  List<String>? get ancestorOriginsAsList =>
+      has('ancestorOrigins') ? ancestorOrigins.asList() : null;
+}
+
 extension MouseEventExtension on MouseEvent {
   @Equivalence(type: 'MouseEvent', member: 'client')
   Point get client => Point(clientX, clientY);
@@ -481,6 +621,19 @@ extension MouseEventExtension on MouseEvent {
   // up.
   @Equivalence(type: 'MouseEvent', member: 'dataTransfer')
   external DataTransfer get dataTransfer;
+
+  @Equivalence(type: 'MouseEvent', member: 'movement')
+  Point get movement => Point(movementX, movementY);
+
+  @Equivalence(
+    type: 'MouseEvent',
+    member: 'offset',
+    details:
+        "'dart:html' computed this from the bounding rectangle of the target "
+        'where `offsetX` was 0 or missing, but modern browsers no longer need '
+        'this.',
+  )
+  Point get offset => Point(offsetX, offsetY);
 
   @Equivalence(type: 'MouseEvent', member: 'page')
   Point get page => Point(pageX, pageY);
@@ -576,11 +729,26 @@ extension TouchEventExtension on TouchEvent {
 }
 
 extension TouchExtension on Touch {
-  @Equivalence(type: 'Touch', member: 'client')
+  @Equivalence(
+    type: 'Touch',
+    member: 'client',
+    details: "'dart:html' rounded the coordinates to integers.",
+  )
   Point get client => Point(clientX, clientY);
 
-  @Equivalence(type: 'Touch', member: 'page')
+  @Equivalence(
+    type: 'Touch',
+    member: 'page',
+    details: "'dart:html' rounded the coordinates to integers.",
+  )
   Point get page => Point(pageX, pageY);
+
+  @Equivalence(
+    type: 'Touch',
+    member: 'screen',
+    details: "'dart:html' rounded the coordinates to integers.",
+  )
+  Point get screen => Point(screenX, screenY);
 }
 
 extension TouchListExtension on TouchList {
@@ -738,3 +906,24 @@ extension XMLHttpRequestExtension on XMLHttpRequest {
 
 @Equivalence(type: null, member: 'querySelector')
 Element? querySelector(String selectors) => document.querySelector(selectors);
+
+/// The options of a geolocation request, with only those set that have a
+/// value.
+PositionOptions _positionOptions(
+  bool? enableHighAccuracy,
+  Duration? timeout,
+  Duration? maximumAge,
+) {
+  final options = PositionOptions();
+  if (enableHighAccuracy != null) {
+    options.enableHighAccuracy = enableHighAccuracy;
+  }
+  if (timeout != null) options.timeout = timeout.inMilliseconds;
+  if (maximumAge != null) options.maximumAge = maximumAge.inMilliseconds;
+  return options;
+}
+
+/// The JS function that each Dart function passed to
+/// [EventTargetExtension.addEventListenerWithFunction] was converted to, for
+/// [EventTargetExtension.removeEventListenerWithFunction] to remove.
+final _jsListeners = Expando<JSFunction>();

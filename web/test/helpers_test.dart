@@ -7,6 +7,8 @@ library;
 
 import 'dart:async';
 import 'dart:js_interop';
+import 'dart:js_interop_unsafe';
+import 'dart:math' show Point;
 
 import 'package:test/test.dart';
 import 'package:web/web.dart';
@@ -189,6 +191,269 @@ void main() {
     childNodesList.clear();
     expectNodeListEquals(childNodesList, []);
     expectNodeListEquals(childrenList, []);
+  });
+
+  test('MouseEvent.offset and MouseEvent.movement are points', () {
+    final target = HTMLDivElement()
+      ..style.cssText =
+          'position: fixed; left: 5px; top: 7px; width: 50px; height: 50px';
+    document.body!.appendChild(target);
+    addTearDown(() => document.body!.removeChild(target));
+
+    Point? offset;
+    target.addEventListenerWithFunction(
+      'pointermove',
+      (MouseEvent event) => offset = event.offset,
+    );
+    final MouseEvent event = PointerEvent(
+      'pointermove',
+      PointerEventInit(clientX: 15, clientY: 27, movementX: 3, movementY: 4),
+    );
+    target.dispatchEvent(event);
+
+    expect(offset, const Point(10, 20));
+    expect(event.movement, const Point(3, 4));
+  });
+
+  test('Touch.screen is a point', () {
+    final touch = Touch(
+      TouchInit(
+        identifier: 1,
+        target: document.body!,
+        screenX: 5.5,
+        screenY: 6,
+      ),
+    );
+    expect(touch.screen, const Point(5.5, 6));
+  }, skip: !TouchEventExtension.supported);
+
+  test('removeEventListenerWithFunction removes an added listener', () {
+    final target = HTMLDivElement();
+    var calls = 0;
+    void listener(Event event) => calls++;
+
+    target.addEventListenerWithFunction('custom', listener);
+    // Adding the same function again adds no second listener, and `null` is a
+    // no-op.
+    target.addEventListenerWithFunction('custom', listener);
+    target.addEventListenerWithFunction('custom', null);
+    target.dispatchEvent(Event('custom'));
+    expect(calls, 1);
+
+    // A function that was never added, and no function at all: nothing to
+    // remove.
+    target.removeEventListenerWithFunction('custom', (Event event) => calls++);
+    target.removeEventListenerWithFunction('custom', null);
+    target.dispatchEvent(Event('custom'));
+    expect(calls, 2);
+
+    target.removeEventListenerWithFunction('custom', listener);
+    target.dispatchEvent(Event('custom'));
+    expect(calls, 2);
+
+    // A capturing listener is a listener of its own.
+    target.addEventListenerWithFunction('custom', listener, true);
+    target.removeEventListenerWithFunction('custom', listener);
+    target.dispatchEvent(Event('custom'));
+    expect(calls, 3);
+    target.removeEventListenerWithFunction('custom', listener, true);
+    target.dispatchEvent(Event('custom'));
+    expect(calls, 3);
+
+    // The same function on another target and for another type.
+    final other = HTMLDivElement()
+      ..addEventListenerWithFunction('custom', listener)
+      ..addEventListenerWithFunction('other', listener);
+    other.removeEventListenerWithFunction('custom', listener);
+    other.dispatchEvent(Event('custom'));
+    expect(calls, 3);
+    other.dispatchEvent(Event('other'));
+    expect(calls, 4);
+  });
+
+  test('attributesAsMap setter replaces all attributes', () {
+    final div = HTMLDivElement()
+      ..setAttribute('a', '1')
+      ..setAttribute('b', '2');
+
+    div.attributesAsMap = {'b': '3', 'c': '4'};
+    expect(div.attributesAsMap, {'b': '3', 'c': '4'});
+    expect(div.hasAttribute('a'), isFalse);
+
+    // Self-assignment from the live map preserves attributes.
+    div.attributesAsMap = div.attributesAsMap;
+    expect(div.attributesAsMap, {'b': '3', 'c': '4'});
+
+    // In a cascade, as `dart:html` code often sets `attributes`.
+    final span = HTMLSpanElement()..attributesAsMap = {'title': 'tip'};
+    expect(span.title, 'tip');
+
+    div.attributesAsMap = {};
+    expect(div.attributes.length, 0);
+  });
+
+  test('datasetAsMap getter and setter manage data attributes', () {
+    final div = HTMLDivElement()
+      ..id = 'kept'
+      ..setAttribute('data-old', '1')
+      ..setAttribute('data-both', '2');
+
+    div.datasetAsMap = {'both': '3', 'newName': '4'};
+    // `HTMLElement.dataset` is the `DOMStringMap` of the browser.
+    expect(div.dataset['both'], '3');
+    expect(div.dataset['newName'], '4');
+    expect(div.datasetAsMap, {'both': '3', 'newName': '4'});
+    expect(div.getAttribute('data-new-name'), '4');
+    expect(div.hasAttribute('data-old'), isFalse);
+    // Other attributes are kept.
+    expect(div.id, 'kept');
+
+    // Self-assignment from the live map preserves data attributes.
+    div.datasetAsMap = div.datasetAsMap;
+    expect(div.datasetAsMap, {'both': '3', 'newName': '4'});
+
+    div.datasetAsMap = {};
+    expect(div.datasetAsMap, isEmpty);
+    expect(div.id, 'kept');
+  });
+
+  test('filesAsList setter sets the files of a file input', () {
+    File file(String name) => File(['contents'.toJS].toJS, name);
+    final input = HTMLInputElement()..type = 'file';
+    expect(input.filesAsList, isEmpty);
+
+    input.filesAsList = [file('a.txt'), file('b.txt')];
+    expect(input.files!.length, 2);
+    expect(input.filesAsList!.map((file) => file.name), ['a.txt', 'b.txt']);
+
+    // As when setting `files`, `null` changes nothing.
+    input.filesAsList = null;
+    expect(input.files!.length, 2);
+
+    input.filesAsList = [];
+    expect(input.files!.length, 0);
+  });
+
+  test('DOMStringList.asList and Location.ancestorOriginsAsList', () {
+    final origins = window.location.ancestorOriginsAsList;
+    if (origins == null) {
+      // Firefox has no `ancestorOrigins`.
+      return;
+    }
+    final list = window.location.ancestorOrigins;
+    expect(origins, hasLength(list.length));
+    expect(origins, list.asList());
+    expect(() => origins.add('https://example.org'), throwsUnsupportedError);
+  });
+
+  test(
+    'Geolocation.getCurrentPositionFuture forwards options and results',
+    () async {
+      PositionOptions? lastOptions;
+      late void Function(
+        JSFunction success,
+        JSFunction error,
+        PositionOptions options,
+      )
+      handler;
+
+      final geolocation = JSObject();
+      geolocation['getCurrentPosition'] =
+          ((JSFunction success, JSFunction error, PositionOptions options) {
+            lastOptions = options;
+            handler(success, error, options);
+          }).toJS;
+      final geo = geolocation as Geolocation;
+
+      final fakePosition = JSObject() as GeolocationPosition;
+      handler = (success, _, _) => success.callAsFunction(null, fakePosition);
+      final position = await geo.getCurrentPositionFuture(
+        enableHighAccuracy: true,
+        timeout: const Duration(milliseconds: 500),
+        maximumAge: const Duration(seconds: 2),
+      );
+      expect(position, fakePosition);
+      expect(lastOptions!.enableHighAccuracy, isTrue);
+      expect(lastOptions!.timeout, 500);
+      expect(lastOptions!.maximumAge, 2000);
+
+      // Omitted options are not set on `PositionOptions`.
+      await geo.getCurrentPositionFuture();
+      expect(lastOptions!.has('enableHighAccuracy'), isFalse);
+      expect(lastOptions!.has('timeout'), isFalse);
+      expect(lastOptions!.has('maximumAge'), isFalse);
+
+      // Error callback completes the future with an error.
+      final fakeError = JSObject() as GeolocationPositionError;
+      handler = (_, error, _) => error.callAsFunction(null, fakeError);
+      await expectLater(geo.getCurrentPositionFuture(), throwsA(fakeError));
+
+      // Synchronous throw completes the future with an error.
+      handler = (_, _, _) => throw StateError('sync failure');
+      await expectLater(geo.getCurrentPositionFuture(), throwsStateError);
+    },
+  );
+
+  test(
+    'Geolocation.watchPositionStream watches on listen and clears on cancel',
+    () async {
+      JSFunction? onSuccess;
+      JSFunction? onError;
+      PositionOptions? lastOptions;
+      int? clearedId;
+      var watchCalls = 0;
+
+      final geolocation = JSObject();
+      geolocation['watchPosition'] =
+          ((JSFunction success, JSFunction error, PositionOptions options) {
+            watchCalls++;
+            onSuccess = success;
+            onError = error;
+            lastOptions = options;
+            return 42;
+          }).toJS;
+      geolocation['clearWatch'] = ((int id) {
+        clearedId = id;
+      }).toJS;
+
+      final stream = (geolocation as Geolocation).watchPositionStream(
+        enableHighAccuracy: false,
+        timeout: const Duration(milliseconds: 250),
+        maximumAge: const Duration(seconds: 1),
+      );
+      expect(watchCalls, 0);
+
+      final events = <Object>[];
+      final subscription = stream.listen(events.add, onError: events.add);
+      expect(watchCalls, 1);
+      expect(lastOptions!.enableHighAccuracy, isFalse);
+      expect(lastOptions!.timeout, 250);
+      expect(lastOptions!.maximumAge, 1000);
+
+      final pos1 = JSObject() as GeolocationPosition;
+      final err = JSObject() as GeolocationPositionError;
+      final pos2 = JSObject() as GeolocationPosition;
+      onSuccess!.callAsFunction(null, pos1);
+      onError!.callAsFunction(null, err);
+      onSuccess!.callAsFunction(null, pos2);
+      expect(events, [pos1, err, pos2]);
+
+      await subscription.cancel();
+      expect(clearedId, 42);
+    },
+  );
+
+  test('Dimension is exported', () {
+    expect(Dimension.css('12.5px').value, 12.5);
+    expect(Dimension.px(5).toString(), '5px');
+
+    final div = HTMLDivElement();
+    document.body!.appendChild(div);
+    addTearDown(() => document.body!.removeChild(div));
+    expect(
+      () => div.borderEdge.width = Dimension.px(5),
+      throwsUnsupportedError,
+    );
   });
 
   test('responseHeaders transforms headers into a map', () async {

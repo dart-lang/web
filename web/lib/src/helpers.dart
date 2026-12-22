@@ -23,7 +23,7 @@ library;
 
 export 'helpers/cross_origin.dart' show CrossOriginLocation, CrossOriginWindow;
 export 'helpers/css_class_set.dart' show CssClassSet;
-export 'helpers/css_rect.dart' show CssRect;
+export 'helpers/css_rect.dart' show CssRect, Dimension;
 export 'helpers/enums.dart';
 export 'helpers/events/events.dart';
 export 'helpers/events/providers.dart';

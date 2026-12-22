@@ -185,7 +185,11 @@ void main() {
     expectNodeListEquals(childNodesList, ['t3', 't4', 'e6', 'e7', 'e8']);
     expectNodeListEquals(childrenList, ['e6', 'e7', 'e8']);
 
-    // insertAll from self at index < length throws ArgumentError for childNodes.
+    // insertAll from self at index < length throws ArgumentError.
+    expect(
+      () => childrenList.insertAll(0, div.childrenAsList),
+      throwsArgumentError,
+    );
     expect(
       () => childNodesList.insertAll(0, div.childNodesAsList),
       throwsArgumentError,

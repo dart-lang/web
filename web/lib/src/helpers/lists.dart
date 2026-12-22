@@ -209,7 +209,7 @@ abstract mixin class _LiveNodeListMixin<P extends Node, U extends Node> {
   }
 }
 
-/// Iterates [_LiveNodeListMixin] and [JSImmutableListWrapper]. Compared to
+/// Iterates [NodeListListWrapper] and [JSImmutableListWrapper]. Compared to
 /// default `ListIterator`, this iterator skips `length` check for
 /// `ConcurrentModificationError` to improve performance in WASM.
 class _NodeListIterator<E> implements Iterator<E> {
@@ -243,8 +243,8 @@ class _NodeListIterator<E> implements Iterator<E> {
 
 /// Wrapper for `HTMLCollection` returned from `children` that implements
 /// modifiable list interface and allows easier DOM manipulation.
-/// This is loosely based on `_ChildrenElementList` from `dart:html` to
-/// preserve compatibility.
+/// This is based on `_ChildrenElementList` from `dart:html` to preserve
+/// compatibility.
 class HTMLCollectionListWrapper
     with ListMixin<Element>, _LiveNodeListMixin<Element, Element> {
   @override
@@ -257,7 +257,7 @@ class HTMLCollectionListWrapper
   HTMLCollectionListWrapper(this._parent, this._htmlCollection);
 
   @override
-  bool _isValidElement(Object? element) => element?.isA<Element>() ?? false;
+  bool _isValidElement(Object? element) => element.isA<Element>();
 
   @override
   Iterator<Element> get iterator => toList().iterator;
@@ -296,12 +296,18 @@ class HTMLCollectionListWrapper
     }
   }
 
+  // Unimplemented in `dart:html`'s `_ChildrenElementList`, but implemented
+  // here for consistency with [NodeListListWrapper.insertAll].
   @override
   void insertAll(int index, Iterable<Element> iterable) {
     if (index == length) {
       addAll(iterable);
     } else {
       final child = this[index];
+      if (iterable is HTMLCollectionListWrapper &&
+          iterable._parent.strictEquals(_parent).toDart) {
+        throw ArgumentError('Cannot add nodes from same parent');
+      }
       for (final element in iterable) {
         _parent.insertBefore(element, child);
       }
@@ -310,8 +316,8 @@ class HTMLCollectionListWrapper
 }
 
 /// Wrapper for `NodeList` returned from `childNodes` that implements modifiable
-/// list interface and allows easier DOM manipulation. This is loosely based on
-/// `_ChildNodeListLazy` from `dart:html` to preserve compatibility
+/// list interface and allows easier DOM manipulation. This is based on
+/// `_ChildNodeListLazy` from `dart:html` to preserve compatibility.
 class NodeListListWrapper with ListMixin<Node>, _LiveNodeListMixin<Node, Node> {
   @override
   final Node _parent;
@@ -323,7 +329,7 @@ class NodeListListWrapper with ListMixin<Node>, _LiveNodeListMixin<Node, Node> {
   NodeListListWrapper(this._parent, this._nodeList);
 
   @override
-  bool _isValidElement(Object? element) => element?.isA<Node>() ?? false;
+  bool _isValidElement(Object? element) => element.isA<Node>();
 
   ///See [_NodeListIterator] for information.
   @override

@@ -40,6 +40,27 @@ void main() {
 
     // Ensure accessing any arbitrary item in the list does not throw.
     expect(() => dartList[0], returnsNormally);
+    expect(dartList.map((n) => n.textContent).toList(), ['1', '2', '3']);
+
+    // Live NodeList iteration caches length without ConcurrentModificationError.
+    final liveImmutable = div.childNodes.asList();
+    final visited = <String?>[];
+    for (final node in liveImmutable) {
+      visited.add(node.textContent);
+      if (visited.length == 1) {
+        div.append(document.createElement('div')..textContent = '4');
+      }
+    }
+    expect(visited, ['1', '2', '3']);
+
+    // Bounds checks (including -1 and == length).
+    expect(() => dartList[-1], throwsRangeError);
+    expect(() => dartList[dartList.length], throwsRangeError);
+    expect(
+      () => dartList[0] = document.createElement('div'),
+      throwsUnsupportedError,
+    );
+    expect(() => dartList.length = 0, throwsUnsupportedError);
   });
 
   test('modify child nodes using JSLiveNodeListWrapper', () {
@@ -157,10 +178,16 @@ void main() {
     expectNodeListEquals(childNodesList, ['e6', 't3', 't4', 'e7', 'e8']);
     expectNodeListEquals(childrenList, ['e6', 'e7', 'e8']);
 
-    // adding from self should throw exception
-    expect(() => childrenList.addAll(div.childrenAsList), throwsArgumentError);
+    // adding from self: childNodes is a no-op; children re-appends elements.
+    childNodesList.addAll(div.childNodesAsList);
+    expectNodeListEquals(childNodesList, ['e6', 't3', 't4', 'e7', 'e8']);
+    childrenList.addAll(div.childrenAsList);
+    expectNodeListEquals(childNodesList, ['t3', 't4', 'e6', 'e7', 'e8']);
+    expectNodeListEquals(childrenList, ['e6', 'e7', 'e8']);
+
+    // insertAll from self at index < length throws ArgumentError for childNodes.
     expect(
-      () => childNodesList.addAll(div.childNodesAsList),
+      () => childNodesList.insertAll(0, div.childNodesAsList),
       throwsArgumentError,
     );
 
@@ -170,25 +197,182 @@ void main() {
       document.createTextNode('t6'),
     ]);
     expectNodeListEquals(childNodesList, [
-      'e6',
+      't3',
       't5',
       't6',
-      't3',
       't4',
+      'e6',
       'e7',
       'e8',
     ]);
     expectNodeListEquals(childrenList, ['e6', 'e7', 'e8']);
 
-    // empty elements list
+    // childrenAsList.clear() removes all child nodes (including text nodes).
     childrenList.clear();
-    expectNodeListEquals(childNodesList, ['t5', 't6', 't3', 't4']);
+    expectNodeListEquals(childNodesList, []);
     expectNodeListEquals(childrenList, []);
 
-    // empty both lists
+    // childNodesAsList.clear() also removes all child nodes.
+    div
+      ..append(document.createTextNode('t'))
+      ..append(document.createElement('div'));
     childNodesList.clear();
     expectNodeListEquals(childNodesList, []);
     expectNodeListEquals(childrenList, []);
+  });
+
+  test('live list edge cases and dart:html alignment', () {
+    List<String?> texts(List<Node> list) =>
+        list.map((n) => n.textContent).toList();
+
+    final text = document.createTextNode('t1');
+    final e1 = document.createElement('div')..textContent = 'e1';
+    final e2 = document.createElement('div')..textContent = 'e2';
+    final div = document.createElement('div')
+      ..append(text)
+      ..append(e1)
+      ..append(e2);
+
+    // childrenAsList.contains / remove ignore non-Element child nodes.
+    expect(texts(div.childNodesAsList), ['t1', 'e1', 'e2']);
+    expect(div.childrenAsList.contains(text), isFalse);
+    expect(div.childrenAsList.remove(text), isFalse);
+    expect(div.childrenAsList.contains(e1), isTrue);
+    expect(texts(div.childNodesAsList), ['t1', 'e1', 'e2']);
+
+    // addAll / insertAll from another element's childrenAsList move only
+    // Elements, leaving the source's text nodes behind.
+    expect(texts(div.childNodesAsList), ['t1', 'e1', 'e2']);
+    final other1 = document.createElement('div')
+      ..append(document.createTextNode('ot1'))
+      ..append(document.createElement('div')..textContent = 'oe1')
+      ..append(document.createTextNode('ot2'))
+      ..append(document.createElement('div')..textContent = 'oe2');
+    div.childrenAsList.addAll(other1.childrenAsList);
+    expect(texts(other1.childNodesAsList), ['ot1', 'ot2']);
+    expect(texts(div.childNodesAsList), ['t1', 'e1', 'e2', 'oe1', 'oe2']);
+
+    final other2 = document.createElement('div')
+      ..append(document.createTextNode('ot3'))
+      ..append(document.createElement('div')..textContent = 'oe3');
+    div.childrenAsList.insertAll(0, other2.childrenAsList);
+    expect(texts(other2.childNodesAsList), ['ot3']);
+    expect(texts(div.childNodesAsList), [
+      't1',
+      'oe3',
+      'e1',
+      'e2',
+      'oe1',
+      'oe2',
+    ]);
+
+    // HTMLCollectionListWrapper.insertAll at index == length delegates to
+    // addAll.
+    expect(texts(div.childrenAsList), ['oe3', 'e1', 'e2', 'oe1', 'oe2']);
+    div.childrenAsList.insertAll(div.childrenAsList.length, [
+      document.createElement('div')..textContent = 'e3',
+    ]);
+    expect(texts(div.childrenAsList), ['oe3', 'e1', 'e2', 'oe1', 'oe2', 'e3']);
+
+    // NodeListListWrapper.addAll / insertAll fast path moves all child nodes.
+    expect(texts(div.childNodesAsList), [
+      't1',
+      'oe3',
+      'e1',
+      'e2',
+      'oe1',
+      'oe2',
+      'e3',
+    ]);
+    final other3 = document.createElement('div')
+      ..append(document.createTextNode('ot4'))
+      ..append(document.createElement('div')..textContent = 'oe4');
+    div.childNodesAsList.addAll(other3.childNodesAsList);
+    expect(texts(other3.childNodesAsList), isEmpty);
+
+    final other4 = document.createElement('div')
+      ..append(document.createTextNode('ot5'))
+      ..append(document.createElement('div')..textContent = 'oe5');
+    div.childNodesAsList.insertAll(0, other4.childNodesAsList);
+    expect(texts(other4.childNodesAsList), isEmpty);
+
+    div.childNodesAsList.insertAll(
+      div.childNodesAsList.length,
+      div.childNodesAsList,
+    );
+    expect(texts(div.childNodesAsList), [
+      'ot5',
+      'oe5',
+      't1',
+      'oe3',
+      'e1',
+      'e2',
+      'oe1',
+      'oe2',
+      'e3',
+      'ot4',
+      'oe4',
+    ]);
+
+    // Shrinking length removes trailing items; invalid bounds throw.
+    div.childNodesAsList.length = 9; // drops 'ot4', 'oe4'
+    div.childrenAsList.length = 6; // drops 'e3'
+    expect(texts(div.childNodesAsList), [
+      'ot5',
+      'oe5',
+      't1',
+      'oe3',
+      'e1',
+      'e2',
+      'oe1',
+      'oe2',
+    ]);
+
+    for (final list in <List<Node>>[div.childrenAsList, div.childNodesAsList]) {
+      expect(() => list[-1], throwsRangeError);
+      expect(() => list[list.length], throwsRangeError);
+      expect(() => list[-1] = document.createElement('div'), throwsRangeError);
+      expect(
+        () => list[list.length] = document.createElement('div'),
+        throwsRangeError,
+      );
+      expect(() => list.length = -1, throwsRangeError);
+      expect(() => list.length = list.length + 1, throwsUnsupportedError);
+    }
+
+    // Unsupported in-place mutators throw UnsupportedError.
+    for (final list in <List<Node>>[div.childrenAsList, div.childNodesAsList]) {
+      for (final op in <void Function()>[
+        list.sort,
+        list.shuffle,
+        () => list.setAll(0, []),
+        () => list.setRange(0, 0, []),
+        () => list.replaceRange(0, 0, []),
+        () => list.fillRange(0, 0),
+      ]) {
+        expect(op, throwsUnsupportedError);
+      }
+    }
+
+    // childrenAsList.iterator is a snapshot, so mutation during iteration
+    // works.
+    expect(texts(div.childNodesAsList), [
+      'ot5',
+      'oe5',
+      't1',
+      'oe3',
+      'e1',
+      'e2',
+      'oe1',
+      'oe2',
+    ]);
+    final removed = <String?>[];
+    for (final child in div.childrenAsList) {
+      removed.add(child.textContent);
+      child.remove();
+    }
+    expect(removed, ['oe5', 'oe3', 'e1', 'e2', 'oe1', 'oe2']);
+    expect(texts(div.childNodesAsList), ['ot5', 't1']);
   });
 
   test('responseHeaders transforms headers into a map', () async {

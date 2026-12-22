@@ -20,6 +20,11 @@
   easier to migrate. `@Equivalence` annotations are now added to extension
   methods to document 1-1 replacements of `dart:html` APIs.
 - Combined stream provider extensions to one per type.
+- Aligned `JSImmutableListWrapper`, `Element.childrenAsList`, and
+  `Node.childNodesAsList` with `dart:html` and fixed list wrapper bugs
+  (bounds checks, `JSImmutableListWrapper.iterator`, `childrenAsList`
+  `contains`/`remove`/`clear`/`iterator`/`addAll`/`insertAll`, and throwing
+  `UnsupportedError` for unsupported in-place mutators on live lists).
 
 ## 1.1.2
 

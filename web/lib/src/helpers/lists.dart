@@ -4,6 +4,7 @@
 
 import 'dart:collection';
 import 'dart:js_interop';
+import 'dart:math' show Random;
 
 import '../dom/dom.dart';
 
@@ -29,13 +30,14 @@ class JSImmutableListWrapper<T extends JSObject, U extends JSObject>
   JSImmutableListWrapper(T original) : _jsList = _JSList<U>(original);
 
   @override
+  Iterator<U> get iterator => _NodeListIterator(this);
+
+  @override
   int get length => _jsList.length;
 
   @override
   U operator [](int index) {
-    if (index > length) {
-      throw IndexError.withLength(index, length, indexable: this);
-    }
+    IndexError.check(index, length, indexable: this);
     return _jsList.item(index);
   }
 
@@ -79,14 +81,13 @@ abstract mixin class _LiveNodeListMixin<P extends Node, U extends Node> {
   P get _parent;
   _JSList<U> get _list;
 
-  bool contains(Object? element) {
-    if (element?.isA<Node>() ?? false) {
-      if ((element as Node).parentNode.strictEquals(_parent).toDart) {
-        return true;
-      }
-    }
-    return false;
-  }
+  bool _isValidElement(Object? element);
+
+  U get last;
+
+  bool contains(Object? element) =>
+      _isValidElement(element) &&
+      (element as Node).parentNode.strictEquals(_parent).toDart;
 
   bool remove(Object? element) {
     if (contains(element)) {
@@ -100,6 +101,7 @@ abstract mixin class _LiveNodeListMixin<P extends Node, U extends Node> {
   int get length => _list.length;
 
   set length(int value) {
+    RangeError.checkNotNegative(value, 'length');
     if (value > length) {
       throw UnsupportedError('Cannot add empty nodes.');
     }
@@ -109,14 +111,12 @@ abstract mixin class _LiveNodeListMixin<P extends Node, U extends Node> {
   }
 
   U operator [](int index) {
-    if (index > length || index < 0) {
-      throw IndexError.withLength(index, length, indexable: this);
-    }
+    IndexError.check(index, length, indexable: this);
     return _list.item(index);
   }
 
   void operator []=(int index, U value) {
-    RangeError.checkValidRange(index, null, length);
+    IndexError.check(index, length, indexable: this);
     _parent.replaceChild(value, _list.item(index));
   }
 
@@ -137,13 +137,31 @@ abstract mixin class _LiveNodeListMixin<P extends Node, U extends Node> {
     return result;
   }
 
+  void sort([int Function(U a, U b)? compare]) {
+    throw UnsupportedError('Cannot sort Node list');
+  }
+
+  void shuffle([Random? random]) {
+    throw UnsupportedError('Cannot shuffle Node list');
+  }
+
+  void setAll(int index, Iterable<U> iterable) {
+    throw UnsupportedError('Cannot setAll on Node list');
+  }
+
+  void setRange(int start, int end, Iterable<U> iterable, [int skipCount = 0]) {
+    throw UnsupportedError('Cannot setRange on Node list');
+  }
+
+  void replaceRange(int start, int end, Iterable<U> newContents) {
+    throw UnsupportedError('Cannot replaceRange on Node list');
+  }
+
   void fillRange(int start, int end, [U? fill]) {
     // without cloning the element we would end up with one `fill` instance
     // this method does not make much sense in nodes lists
     throw UnsupportedError('Cannot fillRange on Node list');
   }
-
-  U get last;
 
   U removeLast() {
     final result = last;
@@ -173,6 +191,12 @@ abstract mixin class _LiveNodeListMixin<P extends Node, U extends Node> {
     }
   }
 
+  void clear() {
+    while (_parent.firstChild != null) {
+      _parent.removeChild(_parent.firstChild!);
+    }
+  }
+
   void insert(int index, U element) {
     if (index < 0 || index > length) {
       throw RangeError.range(index, 0, length);
@@ -183,50 +207,11 @@ abstract mixin class _LiveNodeListMixin<P extends Node, U extends Node> {
       _parent.insertBefore(element, this[index]);
     }
   }
-
-  void addAll(Iterable<U> iterable) {
-    if (iterable is _LiveNodeListMixin) {
-      final otherList = iterable as _LiveNodeListMixin;
-      if (otherList._parent.strictEquals(_parent).toDart) {
-        throw ArgumentError('Cannot add nodes from same parent');
-      }
-      // Optimized route for copying between nodes.
-      for (var len = otherList.length; len > 0; --len) {
-        _parent.appendChild(otherList._parent.firstChild!);
-      }
-    }
-
-    for (var element in iterable) {
-      _parent.appendChild(element);
-    }
-  }
-
-  void insertAll(int index, Iterable<U> iterable) {
-    if (index == length) {
-      addAll(iterable);
-    } else {
-      final child = this[index];
-      if (iterable is _LiveNodeListMixin) {
-        final otherList = iterable as _LiveNodeListMixin;
-        if (otherList._parent.strictEquals(_parent).toDart) {
-          throw ArgumentError('Cannot add nodes from same parent');
-        }
-        // Optimized route for copying between nodes.
-        for (var len = otherList.length; len > 0; --len) {
-          _parent.insertBefore(otherList._parent.firstChild!, child);
-        }
-      } else {
-        for (var node in iterable) {
-          _parent.insertBefore(node, child);
-        }
-      }
-    }
-  }
 }
 
-/// Iterates [_LiveNodeListMixin]. Compared to default `ListIterator`, this
-/// iterator skips `length` check for `ConcurrentModificationError` to improve
-/// performance in WASM.
+/// Iterates [_LiveNodeListMixin] and [JSImmutableListWrapper]. Compared to
+/// default `ListIterator`, this iterator skips `length` check for
+/// `ConcurrentModificationError` to improve performance in WASM.
 class _NodeListIterator<E> implements Iterator<E> {
   final Iterable<E> _iterable;
   final int _length;
@@ -272,8 +257,10 @@ class HTMLCollectionListWrapper
   HTMLCollectionListWrapper(this._parent, this._htmlCollection);
 
   @override
-  ///See [_NodeListIterator] for information.
-  Iterator<Element> get iterator => _NodeListIterator(this);
+  bool _isValidElement(Object? element) => element?.isA<Element>() ?? false;
+
+  @override
+  Iterator<Element> get iterator => toList().iterator;
 
   @override
   bool get isEmpty {
@@ -303,9 +290,21 @@ class HTMLCollectionListWrapper
   }
 
   @override
-  void clear() {
-    while (_parent.firstElementChild != null) {
-      _parent.removeChild(_parent.firstElementChild!);
+  void addAll(Iterable<Element> iterable) {
+    for (final element in iterable) {
+      _parent.appendChild(element);
+    }
+  }
+
+  @override
+  void insertAll(int index, Iterable<Element> iterable) {
+    if (index == length) {
+      addAll(iterable);
+    } else {
+      final child = this[index];
+      for (final element in iterable) {
+        _parent.insertBefore(element, child);
+      }
     }
   }
 }
@@ -322,6 +321,9 @@ class NodeListListWrapper with ListMixin<Node>, _LiveNodeListMixin<Node, Node> {
   final NodeList _nodeList;
 
   NodeListListWrapper(this._parent, this._nodeList);
+
+  @override
+  bool _isValidElement(Object? element) => element?.isA<Node>() ?? false;
 
   ///See [_NodeListIterator] for information.
   @override
@@ -355,9 +357,39 @@ class NodeListListWrapper with ListMixin<Node>, _LiveNodeListMixin<Node, Node> {
   }
 
   @override
-  void clear() {
-    while (_parent.firstChild != null) {
-      _parent.removeChild(_parent.firstChild!);
+  void addAll(Iterable<Node> iterable) {
+    if (iterable is NodeListListWrapper) {
+      if (iterable._parent.strictEquals(_parent).toDart) return;
+      // Optimized route for moving between nodes.
+      for (var len = iterable.length; len > 0; --len) {
+        _parent.appendChild(iterable._parent.firstChild!);
+      }
+      return;
+    }
+    for (final node in iterable) {
+      _parent.appendChild(node);
+    }
+  }
+
+  @override
+  void insertAll(int index, Iterable<Node> iterable) {
+    if (index == length) {
+      addAll(iterable);
+    } else {
+      final child = this[index];
+      if (iterable is NodeListListWrapper) {
+        if (iterable._parent.strictEquals(_parent).toDart) {
+          throw ArgumentError('Cannot add nodes from same parent');
+        }
+        // Optimized route for moving between nodes.
+        for (var len = iterable.length; len > 0; --len) {
+          _parent.insertBefore(iterable._parent.firstChild!, child);
+        }
+      } else {
+        for (final node in iterable) {
+          _parent.insertBefore(node, child);
+        }
+      }
     }
   }
 }

@@ -585,7 +585,7 @@ extension type TSObjectBindingPattern._(JSObject _)
 extension type TSArrayBindingPattern._(JSObject _)
     implements TSBindingPattern<TSBindingElement> {}
 
-/** We do not need much from this other than its name */
+// We do not need much from this other than its name
 @JS('BindingElement')
 extension type TSBindingElement._(JSObject _) implements TSNamedDeclaration {
   external TSNode get name;

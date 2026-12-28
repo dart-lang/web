@@ -7027,6 +7027,7 @@ package:web/web.dart:
   JSImmutableListWrapper (class<T extends JSObject, U extends JSObject> extends Object with ListBase<U>):
     new (constructor: JSImmutableListWrapper<T, U> Function(T))
     first (getter: U)
+    iterator (getter: Iterator<U>)
     last (getter: U)
     length (getter: int)
     length= (setter: int)
@@ -15636,6 +15637,7 @@ dart:collection:
 dart:core:
   Function (referenced)
   Iterable (referenced)
+  Iterator (referenced)
   List (referenced)
   Map (referenced)
   Object (referenced)

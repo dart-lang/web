@@ -403,16 +403,23 @@ void main() {
     expect(event.movement, const Point(3, 4));
   });
 
-  test('Touch.screen is a point', () {
+  test('Touch points are rounded to integers', () {
     final touch = Touch(
       TouchInit(
         identifier: 1,
         target: document.body!,
+        clientX: 1.4,
+        clientY: 2.5,
+        pageX: 3.6,
+        pageY: -4.5,
         screenX: 5.5,
         screenY: 6,
       ),
     );
-    expect(touch.screen, const Point(5.5, 6));
+    expect(touch.clientRounded, const Point(1, 3));
+    expect(touch.pageRounded, const Point(4, -5));
+    expect(touch.screenRounded, const Point(6, 6));
+    expect(touch.clientRounded.x, isA<int>());
   }, skip: !TouchEventExtension.supported);
 
   test('removeEventListenerWithFunction removes an added listener', () {

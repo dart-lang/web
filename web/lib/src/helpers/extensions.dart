@@ -729,26 +729,20 @@ extension TouchEventExtension on TouchEvent {
 }
 
 extension TouchExtension on Touch {
-  @Equivalence(
-    type: 'Touch',
-    member: 'client',
-    details: "'dart:html' rounded the coordinates to integers.",
-  )
-  Point get client => Point(clientX, clientY);
+  /// The client coordinates of this touch, rounded to integers as in
+  /// `dart:html`.
+  @Equivalence(type: 'Touch', member: 'client')
+  Point get clientRounded => Point(clientX.round(), clientY.round());
 
-  @Equivalence(
-    type: 'Touch',
-    member: 'page',
-    details: "'dart:html' rounded the coordinates to integers.",
-  )
-  Point get page => Point(pageX, pageY);
+  /// The page coordinates of this touch, rounded to integers as in
+  /// `dart:html`.
+  @Equivalence(type: 'Touch', member: 'page')
+  Point get pageRounded => Point(pageX.round(), pageY.round());
 
-  @Equivalence(
-    type: 'Touch',
-    member: 'screen',
-    details: "'dart:html' rounded the coordinates to integers.",
-  )
-  Point get screen => Point(screenX, screenY);
+  /// The screen coordinates of this touch, rounded to integers as in
+  /// `dart:html`.
+  @Equivalence(type: 'Touch', member: 'screen')
+  Point get screenRounded => Point(screenX.round(), screenY.round());
 }
 
 extension TouchListExtension on TouchList {

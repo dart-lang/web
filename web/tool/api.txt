@@ -15271,9 +15271,9 @@ package:web/web.dart:
   TouchEventExtension (extension on TouchEvent):
     supported (static getter: bool)
   TouchExtension (extension on Touch):
-    client (getter: Point<num>)
-    page (getter: Point<num>)
-    screen (getter: Point<num>)
+    clientRounded (getter: Point<num>)
+    pageRounded (getter: Point<num>)
+    screenRounded (getter: Point<num>)
   TouchListExtension (extension on TouchList):
     first (getter: Touch)
     isEmpty (getter: bool)

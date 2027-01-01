@@ -25,6 +25,23 @@
   (bounds checks, `JSImmutableListWrapper.iterator`, `childrenAsList`
   `contains`/`remove`/`clear`/`iterator`/`addAll`/`insertAll`, and throwing
   `UnsupportedError` for unsupported in-place mutators on live lists).
+- Added more equivalents of `dart:html` members:
+  - `EventTarget.removeEventListenerWithFunction` (and updated
+    `addEventListenerWithFunction` to accept nullable listeners and cache the
+    converted JS function per Dart function, so adding the same function twice
+    registers a single listener, as in `dart:html`).
+  - `MouseEvent.offset` and `MouseEvent.movement`.
+  - `Geolocation.getCurrentPositionFuture` and
+    `Geolocation.watchPositionStream`.
+  - `Location.ancestorOriginsAsList` and `DOMStringList.asList`.
+  - Setters `Element.datasetAsMap` and `HTMLInputElement.filesAsList`.
+- Renamed `ElementExtension.attributes=` to `attributesAsMap=` and
+  `ElementExtension.dataset` to `datasetAsMap` so they aren't shadowed by
+  `Element.attributes` and `HTMLElement.dataset`.
+- Renamed `TouchExtension.client` and `page` to `clientRounded` and
+  `pageRounded`, and added `screenRounded`. They now round the coordinates to
+  integers, as in `dart:html`.
+- Exported `Dimension`, which `CssRect` takes for its `height` and `width`.
 
 ## 1.1.2
 

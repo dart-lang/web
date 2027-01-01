@@ -25,6 +25,8 @@
     `.reduceRightWithInitial(AndIndex)`, `.reverse`, `.shift`, `.slice`,
     `.some(WithIndex)`, `.sort`, `.splice`, `.reversed`, `.toSorted`,
     `.toSpliced`, `.values`, and `.withValue` extension methods.
+  - `JSObject.isExtensible`, `.isFrozen`, `.isSealed`, `.preventExtensions()`,
+    and `.seal()` extension methods.
 - Added `package:js_interop/unsafe.dart` with `JSObjectUnsafeExtension` on
   `JSObject` exposing JavaScript `Object` and `Reflect` reflection helpers.
 - Require `sdk: ^3.13.0`.
